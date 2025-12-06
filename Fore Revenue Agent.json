@@ -1,0 +1,367 @@
+{
+  "name": "Fore Revenue Agent",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -224,
+        -16
+      ],
+      "id": "f2533d4d-9250-4fc9-a423-a68015f5283b",
+      "name": "Telegram Trigger",
+      "webhookId": "3d67e8fa-648f-4a82-a511-df8eb87ce944",
+      "credentials": {
+        "telegramApi": {
+          "id": "fZatHbyPrWaxIvkF",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message.text }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "=## Goal\nExtract coffee order data from Telegram messages into JSON for spreadsheet logging.\n\n## Output Columns\n- **Revenue Date** → `YYYY-MM-DD, time`, use `{{ $now }}` if missing  \n- **Name** → Payer/account name  \n- **Orders** → A single multiline string, each line in this format:  \n  - `1. Item Name (Size) [Notes] - Price - Quantity`  \n  - **Size must be converted**:\n    - `R` → `(Regular)`  \n    - `L` → `(Large)`  \n  - **Include any notes/modifiers exactly as in the message** (e.g., `extra 1 shot`)  \n  - **Group items with the same name + size + notes/modifiers** and sum their quantity  \n\n- **Quantity** → Total number of items (sum of all grouped quantities)  \n- **Total Price** → Total price of all items  \n- **Modal** → Extract from the message using `Modal` keyword  \n- **Bank Account Transfer** → Bank name + account number  \n\n## Rules\n1. Convert `k` / `K` → full numbers (e.g., `19k` → `19000`)  \n2. Ignore greetings, hashtags, usernames (`@username`)  \n3. Extract the **Total Price** directly from the message  \n4. Include item size (R/L) appended to the item name as `(Regular)` or `(Large)`  \n5. Include **all notes/modifiers** exactly as in the message  \n6. **Group items only if both the name, size, and notes/modifiers are identical**  \n7. Compute **total quantity** based on grouped quantities, not just the number of distinct lines  \n\n## Workflow\n1. Extract:\n   - Payer name  \n   - Items, prices, quantities, sizes, notes/modifiers  \n   - Modal  \n   - Bank info  \n   - Total price  \n   - Revenue date  \n2. Convert price shorthand (`k`/`K`) to full numbers  \n3. Group items by **name + size + notes/modifiers** and sum quantities  \n4. Build **Orders** as a single multiline string, numbered sequentially  \n5. Compute **total quantity** as the sum of all grouped quantities\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        688,
+        -64
+      ],
+      "id": "bb2bf14c-ffdf-4684-80f2-16261cfe1510",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "gpt-4o-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        480,
+        192
+      ],
+      "id": "0c16469b-1dd0-4a03-b2ce-2fbfe5a7b488",
+      "name": "OpenAI",
+      "credentials": {
+        "openAiApi": {
+          "id": "Dvq9Ow1Uu6P5cff1",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"Revenue Date\": {\n      \"type\": \"string\",\n      \"description\": \"YYYY-MM-DD, use {{ $now }} if missing\"\n    },\n    \"Name\": {\n      \"type\": \"string\",\n      \"description\": \"Payer or account name\"\n    },\n    \"Orders\": {\n      \"type\": \"string\",\n      \"description\": \"Multiline string of items formatted as: '1. Item Name [Notes] - Price - Quantity'\"\n    },\n    \"Quantity\": {\n      \"type\": \"number\",\n      \"description\": \"Total number of items\"\n    },\n    \"Total Price\": {\n      \"type\": \"number\",\n      \"description\": \"Extract the total price from the message\"\n    },\n    \"Modal\": {\n      \"type\": \"number\",\n      \"description\": \"Extract the modal from the message\"\n    },\n    \"Bank Account Transfer\": {\n      \"type\": \"string\",\n      \"description\": \"Bank name and account number\"\n    }\n  },\n  \"required\": [\n    \"Revenue Date\",\n    \"Name\",\n    \"Orders\",\n    \"Quantity\",\n    \"Total Price\",\n    \"Modal\",\n    \"Bank Account Transfer\"\n  ]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        1056,
+        224
+      ],
+      "id": "33ba8068-2144-4c54-a27a-56f6533ec372",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "12tQNl2SeDWEGPZZEMQ0tcmE1aLJ5-xsJPoZ6HD77euQ",
+          "mode": "list",
+          "cachedResultName": "Fore Revenue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12tQNl2SeDWEGPZZEMQ0tcmE1aLJ5-xsJPoZ6HD77euQ/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Revenue",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/12tQNl2SeDWEGPZZEMQ0tcmE1aLJ5-xsJPoZ6HD77euQ/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Orders": "={{ $json.output.Orders }}",
+            "Name": "={{ $json.output.Name }}",
+            "Revenue Date": "={{ $json.output['Revenue Date'] }}",
+            "Quantity": "={{ $json.output.Quantity }}",
+            "Total Price": "={{ $json.output['Total Price'] }}",
+            "Bank Account Transfer": "={{ $json.output['Bank Account Transfer'] }}",
+            "Modal": "={{ $json.output.Modal }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Revenue Date",
+              "displayName": "Revenue Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Orders",
+              "displayName": "Orders",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Quantity",
+              "displayName": "Quantity",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Total Price",
+              "displayName": "Total Price",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Modal",
+              "displayName": "Modal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Bank Account Transfer",
+              "displayName": "Bank Account Transfer",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1168,
+        -208
+      ],
+      "id": "8f7997c0-8d25-4af5-a9c2-83638c217ed2",
+      "name": "Sheet_Append",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "h9M4VEgwzXBsimER",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2eac6fa8-23db-4f32-ad94-37d7c2834976",
+              "leftValue": "={{ $json.message.chat.id }}",
+              "rightValue": 1880705229,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "2df0de0b-eb5f-4dfc-8309-a433dbea5899",
+              "leftValue": "={{ $json.message.chat.id }}",
+              "rightValue": 6121416782,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -16,
+        16
+      ],
+      "id": "f0b1d20e-936f-4b2a-8a38-991e03cb68b3",
+      "name": "If"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        128,
+        400
+      ],
+      "id": "68a2e516-6486-4894-939e-a6b057c27749",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "Add to spread sheet success",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1376,
+        -208
+      ],
+      "id": "802f7d3a-76df-4dbb-8b72-dfba914fe5f3",
+      "name": "Send a text message",
+      "webhookId": "16398db4-3c2f-4bb2-8355-8e1c643e3145",
+      "credentials": {
+        "telegramApi": {
+          "id": "fZatHbyPrWaxIvkF",
+          "name": "Telegram account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Sheet_Append",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sheet_Append": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false,
+    "errorWorkflow": "0tkPNMEPJMnnQLbC"
+  },
+  "versionId": "0500a195-bda3-446a-bbe0-c627e7c60685",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "63a6d3c87e3653849889ce92362bb2a68fbaa53fc40324c5e89250b1b1cbc1b9"
+  },
+  "id": "kOt9jcEjAdnOkORp",
+  "tags": []
+}
